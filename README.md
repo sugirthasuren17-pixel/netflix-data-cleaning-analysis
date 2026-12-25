@@ -28,7 +28,7 @@ Source: [Netflix Movies and TV Shows – Kaggle](https://www.kaggle.com/datasets
 
 ## Project Files
 - Netflix_Data_Cleaning_Report.docx
-- Netflix_Catalogue_Completed.xlsx
+- Netflix_Cleaned_dataset.xlsx
 - netflix_titles.csv
 
 ## Conclusion
