@@ -1,0 +1,78 @@
+
+import pandas as pd
+from pathlib import Path
+
+# Load the original dataset
+df = pd.read_csv("netflix_titles.csv")
+
+# Remove unnecessary spaces
+for col in df.select_dtypes(include="object").columns:
+    df[col] = df[col].str.strip().str.replace(
+        r"\s+", " ", regex=True
+    )
+
+# Correct durations mistakenly stored in the rating column
+mask = df["rating"].str.contains(
+    r"\d+\s*min", case=False, na=False
+)
+df.loc[mask, "duration"] = df.loc[mask, "rating"]
+df.loc[mask, "rating"] = pd.NA
+
+# Separate movie minutes and TV show seasons
+df["Minutes"] = pd.to_numeric(
+    df["duration"].str.extract(r"(\d+)\s*min")[0],
+    errors="coerce"
+)
+
+df["Seasons"] = pd.to_numeric(
+    df["duration"].str.extract(r"(\d+)\s*Season")[0],
+    errors="coerce"
+)
+
+# Standardise dates; keep missing dates blank
+df["date_added"] = pd.to_datetime(
+    df["date_added"], format="%B %d, %Y", errors="coerce"
+)
+
+# Fill unavailable text values
+for col in ["director", "cast", "country", "rating"]:
+    df[col] = df[col].fillna("Unknown")
+
+# Remove exact duplicate rows
+df = df.drop_duplicates()
+
+# Rename columns
+df = df.rename(columns={
+    "show_id": "ID",
+    "type": "Type",
+    "title": "Title",
+    "director": "Director",
+    "cast": "Cast",
+    "country": "Country",
+    "date_added": "Date Added",
+    "release_year": "Release Year",
+    "rating": "Rating",
+    "listed_in": "Genres",
+    "description": "Description"
+})
+
+# Arrange final columns
+df = df[[
+    "ID", "Type", "Title", "Director", "Cast",
+    "Country", "Date Added", "Release Year",
+    "Rating", "Minutes", "Seasons",
+    "Genres", "Description"
+]]
+
+# Export cleaned files
+df.to_csv("Netflix_Final_Cleaned.csv", index=False)
+df.to_excel("Netflix_Catalogue_Completed.xlsx",
+            sheet_name="Titles", index=False)
+
+# Validation
+print("Cleaning completed successfully!")
+print("Total records:", len(df))
+print("Total columns:", len(df.columns))
+print("Duplicate rows:", df.duplicated().sum())
+print("Duplicate IDs:", df["ID"].duplicated().sum())
+print("Missing dates:", df["Date Added"].isna().sum())
